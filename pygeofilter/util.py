@@ -187,51 +187,37 @@ def parse_datetime(value: str) -> datetime:
 
 
 def like_pattern_to_re_pattern(like, wildcard, single_char, escape_char):
-    x_wildcard = re.escape(wildcard)
-    x_single_char = re.escape(single_char)
+    """Translate a LIKE pattern to an anchored regular expression.
 
-    dx_wildcard = re.escape(x_wildcard)
-    dx_single_char = re.escape(x_single_char)
+    The escape char makes a following wildcard, single char or escape char
+    literal. Any other character after it is kept as it is, together with
+    the escape char.
+    """
+    specials = [char for char in (wildcard, single_char, escape_char) if char]
+    parts = []
+    i = 0
+    while i < len(like):
+        if escape_char and like.startswith(escape_char, i):
+            i += len(escape_char)
+            escaped = next(
+                (char for char in specials if like.startswith(char, i)), None
+            )
+            if escaped is None:
+                parts.append(re.escape(escape_char))
+            else:
+                parts.append(re.escape(escaped))
+                i += len(escaped)
+        elif wildcard and like.startswith(wildcard, i):
+            parts.append(".*")
+            i += len(wildcard)
+        elif single_char and like.startswith(single_char, i):
+            parts.append(".")
+            i += len(single_char)
+        else:
+            parts.append(re.escape(like[i]))
+            i += 1
 
-    # special handling if escape char clashes with re escape char
-    if escape_char == "\\":
-        x_escape_char = "\\\\\\\\"
-    else:
-        x_escape_char = re.escape(escape_char)
-    dx_escape_char = re.escape(x_escape_char)
-
-    pattern = re.escape(like)
-
-    # handle not escaped wildcards/single chars
-    pattern = re.sub(
-        f"(?<!{x_escape_char}){dx_wildcard}",
-        ".*",
-        pattern,
-    )
-    pattern = re.sub(
-        f"(?<!{x_escape_char}){dx_single_char}",
-        ".",
-        pattern,
-    )
-
-    # handle escaped wildcard, single chars and escape chars
-    pattern = re.sub(
-        f"{dx_escape_char}{dx_wildcard}",
-        x_wildcard,
-        pattern,
-    )
-    pattern = re.sub(
-        f"{dx_escape_char}{dx_single_char}",
-        x_single_char,
-        pattern,
-    )
-    pattern = re.sub(
-        f"{x_escape_char}{x_escape_char}",
-        x_escape_char,
-        pattern,
-    )
-
-    return f"^{pattern}$"
+    return f"^{''.join(parts)}$"
 
 
 def like_pattern_to_re(like, nocase, wildcard, single_char, escape_char):
