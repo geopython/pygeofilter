@@ -206,6 +206,12 @@ def test_like(data):
     assert len(result) == 2
 
 
+def test_like_escaped_wildcard():
+    data = [Nested("100%"), Nested("1000")]
+    result = filter_(parse(r"str_attr LIKE '100\%'"), data)
+    assert result == [data[0]]
+
+
 def test_like_json(data_json):
     result = filter_json(parse("str_attr LIKE 'this is . test'"), data_json)
     assert len(result) == 1 and result[0] is data_json[0]
