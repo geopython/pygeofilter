@@ -546,3 +546,37 @@ def test_interval_valued_property():
     node = ast.TimeEquals(ast.Attribute("period"), ast.Interval(start, end))
     predicate = NativeEvaluator(use_getattr=False).evaluate(node)
     assert predicate({"period": (start, end)}) is True
+
+
+@pytest.mark.parametrize(
+    "predicate, expected",
+    [
+        (
+            "BEFORE OR DURING 2010-01-05T00:00:00Z / 2010-01-15T00:00:00Z",
+            [0, 1],
+        ),
+        (
+            "BEFORE OR DURING 2010-01-11T00:00:00Z / 2010-01-15T00:00:00Z",
+            [0, 1],
+        ),
+        ("BEFORE OR DURING 2009-01-01T00:00:00Z / 2009-02-01T00:00:00Z", []),
+        ("DURING OR AFTER 2009-12-25T00:00:00Z / 2010-01-05T00:00:00Z", [0, 1]),
+        ("DURING OR AFTER 2009-12-25T00:00:00Z / 2009-12-28T00:00:00Z", [0, 1]),
+        ("DURING OR AFTER 2011-01-01T00:00:00Z / 2011-02-01T00:00:00Z", []),
+    ],
+)
+def test_temporal_combined(data, data_json, predicate, expected):
+    filter_ast = parse(f"datetime_attr {predicate}")
+    assert filter_(filter_ast, data) == [data[i] for i in expected]
+    assert filter_json(filter_ast, data_json) == [
+        data_json[i] for i in expected
+    ]
+
+
+def test_temporal_disjoint(data):
+    period = ast.Interval(
+        datetime(2010, 1, 5, tzinfo=timezone.utc),
+        datetime(2010, 1, 15, tzinfo=timezone.utc),
+    )
+    filter_ast = ast.TimeDisjoint(ast.Attribute("datetime_attr"), period)
+    assert filter_(filter_ast, data) == [data[0]]

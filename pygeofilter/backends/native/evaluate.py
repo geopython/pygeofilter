@@ -50,6 +50,14 @@ ARITHMETIC_MAP = {
     ast.ArithmeticOp.DIV: "/",
 }
 
+# operators that match more than one of the relations returned by
+# ``relate_intervals``
+TEMPORAL_COMBINED_OP_MAP = {
+    ast.TemporalComparisonOp.DISJOINT: ("BEFORE", "AFTER", "DISJOINT"),
+    ast.TemporalComparisonOp.BEFORE_OR_DURING: ("BEFORE", "DURING"),
+    ast.TemporalComparisonOp.DURING_OR_AFTER: ("DURING", "AFTER"),
+}
+
 ARRAY_COMPARISON_OP_MAP = {
     ast.ArrayComparisonOp.AEQUALS: "==",
     ast.ArrayComparisonOp.ACONTAINS: ">=",
@@ -183,10 +191,11 @@ class NativeEvaluator(Evaluator):
 
     @handle(ast.TemporalPredicate, subclasses=True)
     def temporal(self, node, lhs, rhs):
+        names = TEMPORAL_COMBINED_OP_MAP.get(node.op, (node.op.name,))
+        ops = "".join(f"ast.TemporalComparisonOp.{name}," for name in names)
         return (
             f"(relate_intervals(to_interval({lhs}),"
-            f"to_interval({rhs})) == "
-            f"ast.TemporalComparisonOp.{node.op.name})"
+            f"to_interval({rhs})) in ({ops}))"
         )
 
     @handle(ast.ArrayPredicate, subclasses=True)
