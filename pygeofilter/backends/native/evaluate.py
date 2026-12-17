@@ -160,7 +160,8 @@ class NativeEvaluator(Evaluator):
     @handle(ast.In)
     def in_(self, node, lhs, *options):
         maybe_not = "not" if node.not_ else ""
-        opts = ", ".join([f"{opt}" for opt in options])
+        # trailing comma, so that a single option is still a tuple
+        opts = "".join([f"{opt}, " for opt in options])
         return f"({lhs} {maybe_not} in ({opts}))"
 
     @handle(ast.IsNull)

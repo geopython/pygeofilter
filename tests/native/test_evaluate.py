@@ -546,3 +546,19 @@ def test_interval_valued_property():
     node = ast.TimeEquals(ast.Attribute("period"), ast.Interval(start, end))
     predicate = NativeEvaluator(use_getattr=False).evaluate(node)
     assert predicate({"period": (start, end)}) is True
+
+
+@pytest.mark.parametrize(
+    "text, item, expected",
+    [
+        ("attr IN ('foobar')", {"attr": "foobar"}, True),
+        ("attr IN ('foobar')", {"attr": "foo"}, False),
+        ("attr NOT IN ('foobar')", {"attr": "bar"}, True),
+        ("attr IN (5)", {"attr": 5}, True),
+        ("attr IN (5)", {"attr": 6}, False),
+        ("attr NOT IN (5)", {"attr": 6}, True),
+    ],
+)
+def test_in_single_value(text, item, expected):
+    predicate = NativeEvaluator(use_getattr=False).evaluate(parse(text))
+    assert predicate(item) is expected
