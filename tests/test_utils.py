@@ -106,6 +106,29 @@ def test_basic_regex_escape_char_2():
     assert regex.match(search_string) is not None
 
 
+@pytest.mark.parametrize("escape_char", ["\\", "/"])
+@pytest.mark.parametrize(
+    "pattern, matching, not_matching",
+    [
+        ("100E%", "100%", "1000"),
+        ("a E. b", "a . b", "a x b"),
+        ("aEE%", "aExyz", "a%"),
+        ("aEE.", "aEx", "ax"),
+        ("aEEb", "aEb", "aEEb"),
+    ],
+)
+def test_escaped_chars(escape_char, pattern, matching, not_matching):
+    regex = like_pattern_to_re(
+        pattern.replace("E", escape_char),
+        nocase=False,
+        wildcard="%",
+        single_char=".",
+        escape_char=escape_char,
+    )
+    assert regex.match(matching.replace("E", escape_char)) is not None
+    assert regex.match(not_matching.replace("E", escape_char)) is None
+
+
 @pytest.mark.parametrize(
     "identifier, expected",
     [
