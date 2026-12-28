@@ -155,6 +155,9 @@ def walk_cql_json(node: dict, is_temporal: bool = False) -> ast.AstType:  # noqa
             )
 
         elif name == "like":
+            # In the flat form, the options are on the enclosing object.
+            if isinstance(value, list):
+                value = node
             return ast.Like(
                 cast(ast.Node, walk_cql_json(value["like"][0])),
                 cast(str, value["like"][1]),

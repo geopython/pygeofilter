@@ -136,6 +136,40 @@ def test_attribute_between_negative_positive():
     )
 
 
+def test_flat_like():
+    result = parse('{"like": [{"property": "name"}, "Smith."]}')
+    assert result == ast.Like(
+        ast.Attribute("name"),
+        "Smith.",
+        nocase=True,
+        not_=False,
+        wildcard="%",
+        singlechar=".",
+        escapechar="\\",
+    )
+
+
+def test_flat_like_with_options():
+    result = parse(
+        {
+            "singleChar": "?",
+            "like": [{"property": "name"}, "Smith?*"],
+            "nocase": False,
+            "wildcard": "*",
+            "escapeChar": "!",
+        }
+    )
+    assert result == ast.Like(
+        ast.Attribute("name"),
+        "Smith?*",
+        nocase=False,
+        not_=False,
+        wildcard="*",
+        singlechar="?",
+        escapechar="!",
+    )
+
+
 def test_string_like():
     result = parse(
         {
