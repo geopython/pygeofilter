@@ -640,6 +640,29 @@ def test_overlaps_attr_multilinestring():
 #     )
 
 
+def test_intersects_attr_bbox():
+    result = parse(
+        {"intersects": [{"property": "geometry"}, {"bbox": [1, 2, 3, 4]}]}
+    )
+    assert result == ast.GeometryIntersects(
+        ast.Attribute("geometry"), values.Envelope(1, 3, 2, 4)
+    )
+
+
+def test_intersects_attr_bbox_3d():
+    result = parse(
+        {
+            "intersects": [
+                {"property": "geometry"},
+                {"bbox": [1, 2, -10, 3, 4, 10]},
+            ]
+        }
+    )
+    assert result == ast.GeometryIntersects(
+        ast.Attribute("geometry"), values.Envelope(1, 3, 2, 4, -10, 10)
+    )
+
+
 def test_attribute_arithmetic_add():
     result = parse({"eq": [{"property": "attr"}, {"+": [5, 2]}]})
     assert result == ast.Equal(
