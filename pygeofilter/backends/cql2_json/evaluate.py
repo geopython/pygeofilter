@@ -129,6 +129,17 @@ class CQL2Evaluator(Evaluator):
 
     @handle(values.Envelope)
     def envelope(self, node: values.Envelope):
+        if node.z1 is not None and node.z2 is not None:
+            return {
+                "bbox": [
+                    node.x1,
+                    node.y1,
+                    node.z1,
+                    node.x2,
+                    node.y2,
+                    node.z2,
+                ]
+            }
         return node.__geo_interface__
 
 

@@ -28,7 +28,7 @@
 
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from typing import List, Union
+from typing import Optional, Sequence, Union
 
 from pygeoif import shape
 
@@ -51,16 +51,27 @@ class Envelope:
     x2: float
     y1: float
     y2: float
+    z1: Optional[float] = None
+    z2: Optional[float] = None
 
     @classmethod
-    def from_bbox(cls, bbox: List[float]) -> "Envelope":
+    def from_bbox(cls, bbox: Sequence[float]) -> "Envelope":
         """
-        The envelope of a CQL2 bbox: minx, miny, maxx, maxy, or in 3D minx, miny, minz,
-        maxx, maxy, maxz, whose elevations are dropped.
+        The envelope of a CQL2 bbox: minx, miny, maxx, maxy, or in 3D minx, miny,
+        minz, maxx, maxy, maxz.
         """
         if len(bbox) not in (4, 6):
             raise ValueError(f"A bbox has 4 or 6 numbers, not {len(bbox)}")
         half = len(bbox) // 2
+        if len(bbox) == 6:
+            return cls(
+                bbox[0],
+                bbox[half],
+                bbox[1],
+                bbox[half + 1],
+                z1=bbox[2],
+                z2=bbox[5],
+            )
         return cls(bbox[0], bbox[half], bbox[1], bbox[half + 1])
 
     @property
@@ -83,6 +94,8 @@ class Envelope:
         return self.geometry
 
     def __eq__(self, o: object) -> bool:
+        if isinstance(o, Envelope) and (self.z1 != o.z1 or self.z2 != o.z2):
+            return False
         return shape(self).__geo_interface__ == shape(o).__geo_interface__
 
 

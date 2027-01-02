@@ -125,7 +125,7 @@ def walk_cql_json(node: dict, is_temporal: bool = False) -> ast.AstType:  # noqa
         return Geometry(node)
 
     elif "bbox" in node:
-        return Envelope(*node["bbox"])
+        return Envelope.from_bbox(node["bbox"])
 
     # decode all other nodes
     for name, value in node.items():

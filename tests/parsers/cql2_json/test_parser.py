@@ -416,15 +416,15 @@ def test_intersects_attr_bbox():
 
 
 def test_intersects_attr_bbox_3d():
-    result = parse(
-        {
-            "op": "s_intersects",
-            "args": [{"property": "geometry"}, {"bbox": [1, 2, -10, 3, 4, 10]}],
-        }
-    )
+    filter_expr = {
+        "op": "s_intersects",
+        "args": [{"property": "geometry"}, {"bbox": [1, 2, -10, 3, 4, 10]}],
+    }
+    result = parse(filter_expr)
     assert result == ast.GeometryIntersects(
-        ast.Attribute("geometry"), values.Envelope(1, 3, 2, 4)
+        ast.Attribute("geometry"), values.Envelope(1, 3, 2, 4, -10, 10)
     )
+    assert json.loads(to_cql2(result)) == filter_expr
 
 
 def test_contains_attr_polygon():
